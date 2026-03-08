@@ -1,0 +1,11 @@
+# helmet_2class_config.yaml
+path: D:/helmet-detection-motor/helmet_motor_dataset  # Ganti dengan path Anda
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 2  # Jumlah kelas = 2
+
+names:
+  0: pakai_helm
+  1: tidak_pakai_helm

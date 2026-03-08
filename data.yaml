@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 2
+names: ['pakai_helm', 'tidak_pakai_helm']
+
+roboflow:
+  workspace: alimahs-workspace
+  project: helmet_dataset-ifqj6
+  version: 2
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/alimahs-workspace/helmet_dataset-ifqj6/dataset/2

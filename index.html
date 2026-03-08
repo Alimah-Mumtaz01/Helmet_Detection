@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Deteksi Helm - Statistik Real-time</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #141e30 0%, #243b55 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header-badge {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.5em;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+        
+        .video-section {
+            background: #1e293b;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 1px solid #334155;
+        }
+        
+        .video-container {
+            width: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            background: #000;
+            position: relative;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        #videoFeed {
+            width: 100%;
+            height: auto;
+            display: block;
+            /* Normal view - no mirror */
+        }
+        
+        .video-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 10;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-card {
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            border-left: 4px solid;
+            transition: transform 0.2s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .stat-card.warning {
+            border-left-color: #dc3545;
+        }
+        
+        .stat-card.success {
+            border-left-color: #28a745;
+        }
+        
+        .stat-card.info {
+            border-left-color: #17a2b8;
+        }
+        
+        .stat-card h3 {
+            color: #94a3b8;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+        
+        .stat-card.warning .number {
+            color: #ff6b6b;
+        }
+        
+        .stat-card.success .number {
+            color: #51cf66;
+        }
+        
+        .stat-card.info .number {
+            color: #4dabf7;
+        }
+        
+        .info-section {
+            background: #1e293b;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 1px solid #334155;
+        }
+        
+        .info-section h2 {
+            color: white;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #4dabf7;
+            padding-bottom: 10px;
+            font-size: 1.3em;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .btn-primary {
+            background: #4dabf7;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #3b8fd9;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: #d97706;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .pelanggaran-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+        
+        .pelanggaran-item {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid #334155;
+        }
+        
+        .pelanggaran-item:hover {
+            background: #1e293b;
+            transform: translateX(5px);
+            border-color: #4dabf7;
+        }
+        
+        .pelanggaran-item img {
+            width: 80px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 5px;
+            margin-right: 15px;
+        }
+        
+        .pelanggaran-info {
+            flex: 1;
+        }
+        
+        .pelanggaran-info .waktu {
+            font-size: 0.8em;
+            color: #94a3b8;
+        }
+        
+        .pelanggaran-info .jumlah-pelanggar {
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+        
+        .alert-warning {
+            background: #dc3545;
+            color: white;
+            border: 1px solid #ff6b6b;
+        }
+        
+        .alert.show {
+            display: block;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .badge-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .badge-warning {
+            background: #ffc107;
+            color: #000;
+        }
+        
+        .system-info {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid #334155;
+        }
+        
+        .system-info p {
+            color: #cbd5e1;
+            margin: 8px 0;
+            font-size: 0.9em;
+        }
+        
+        .system-info strong {
+            color: #4dabf7;
+            width: 120px;
+            display: inline-block;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #94a3b8;
+            padding: 20px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+        }
+        
+        .modal-content {
+            margin: auto;
+            display: block;
+            max-width: 90%;
+            max-height: 90%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: #ff6b6b;
+        }
+        
+        .last-update {
+            text-align: right;
+            font-size: 0.8em;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            Sistem Deteksi Helm
+            <span class="header-badge">STATISTIK REAL-TIME</span>
+        </h1>
+        
+        <div class="main-content">
+            <!-- Bagian Video -->
+            <div class="video-section">
+                <div class="video-container">
+                    <img src="{{ url_for('video_feed') }}" id="videoFeed" alt="Live Feed">
+                    <div class="video-overlay" id="fpsDisplay">FPS: --</div>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card warning" id="tanpaHelmCard">
+                        <h3>🚫 Tanpa Helm</h3>
+                        <div class="number" id="tanpaHelm">0</div>
+                    </div>
+                    <div class="stat-card success" id="pakaiHelmCard">
+                        <h3>✅ Pakai Helm</h3>
+                        <div class="number" id="pakaiHelm">0</div>
+                    </div>
+                    <div class="stat-card info" id="totalPelanggaranCard">
+                        <h3>📊 Total Pelanggaran</h3>
+                        <div class="number" id="totalPelanggaran">0</div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-warning" id="pelanggaranAlert">
+                    <strong>⚠️ PERINGATAN!</strong> Terdeteksi 3 atau lebih pengendara tanpa helm!
+                    <br>
+                    <small>Gambar akan otomatis tersimpan di folder pelanggaran</small>
+                </div>
+                
+                <div class="last-update" id="lastUpdate"></div>
+            </div>
+            
+            <!-- Bagian Informasi -->
+            <div class="info-section">
+                <h2>Riwayat Pelanggaran</h2>
+                
+                <div class="button-group">
+                    <button class="btn-primary" onclick="refreshPelanggaran()">
+                        🔄 Refresh
+                    </button>
+                    <button class="btn-success" onclick="manualCapture()">
+                        📷 Ambil Sekarang
+                    </button>
+                    <button class="btn-warning" onclick="resetCounter()">
+                        📊 Reset Counter
+                    </button>
+                </div>
+                
+                <div class="pelanggaran-list" id="pelanggaranList">
+                    <div class="loading">Memuat gambar...</div>
+                </div>
+                
+                <div class="system-info">
+                    <h3 style="color: white; margin-bottom: 15px;">ℹ️ Info Sistem</h3>
+                    <p><strong>Status:</strong> <span id="systemStatus" style="color: #51cf66;">● Terhubung</span></p>
+                    <p><strong>Deteksi:</strong> <span id="detectionStatus">Aktif</span></p>
+                    <p><strong>Batas:</strong> 3 orang tanpa helm → Auto Capture</p>
+                    <p><strong>Jeda:</strong> 5 detik antar capture</p>
+                    <p><strong>Folder:</strong> /pelanggaran</p>
+                    <p><strong>Model:</strong> 2 Kelas (Pakai Helm / Tidak Pakai Helm)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal untuk preview gambar -->
+    <div id="imageModal" class="modal">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+    
+    <script>
+        // Variabel global
+        let lastViolationAlert = false;
+        
+        // Fungsi untuk update statistik real-time
+        async function updateStats() {
+            try {
+                const response = await fetch('/api/statistik');
+                const data = await response.json();
+                
+                // Update angka-angka statistik
+                document.getElementById('tanpaHelm').textContent = data.tanpa_helm;
+                document.getElementById('pakaiHelm').textContent = data.pakai_helm;
+                document.getElementById('totalPelanggaran').textContent = data.total_pelanggaran;
+                document.getElementById('fpsDisplay').textContent = `FPS: ${data.fps}`;
+                
+                // Update timestamp
+                const now = new Date();
+                document.getElementById('lastUpdate').textContent = 
+                    `Update terakhir: ${now.toLocaleTimeString()}`;
+                
+                // Tampilkan alert jika ada pelanggaran
+                const alert = document.getElementById('pelanggaranAlert');
+                if (data.tanpa_helm >= 3) {
+                    if (!lastViolationAlert) {
+                        alert.classList.add('show');
+                        lastViolationAlert = true;
+                    }
+                } else {
+                    alert.classList.remove('show');
+                    lastViolationAlert = false;
+                }
+                
+                // Update warna card berdasarkan nilai
+                updateCardColors(data);
+                
+            } catch (error) {
+                console.error('Error updating stats:', error);
+                document.getElementById('systemStatus').innerHTML = '● Error';
+                document.getElementById('systemStatus').style.color = '#dc3545';
+            }
+        }
+        
+        // Fungsi untuk update warna card
+        function updateCardColors(data) {
+            const tanpaCard = document.getElementById('tanpaHelmCard');
+            const pakaiCard = document.getElementById('pakaiHelmCard');
+            
+            if (data.tanpa_helm > 0) {
+                tanpaCard.style.background = '#2d1a1a';
+            } else {
+                tanpaCard.style.background = '#0f172a';
+            }
+            
+            if (data.pakai_helm > 0) {
+                pakaiCard.style.background = '#1a2d1a';
+            } else {
+                pakaiCard.style.background = '#0f172a';
+            }
+        }
+        
+        // Fungsi untuk refresh daftar pelanggaran
+        async function refreshPelanggaran() {
+            const listElement = document.getElementById('pelanggaranList');
+            listElement.innerHTML = '<div class="loading">Memuat gambar...</div>';
+            
+            try {
+                const response = await fetch('/api/pelanggaran');
+                const data = await response.json();
+                
+                if (data.gambar && data.gambar.length > 0) {
+                    let html = '';
+                    data.gambar.forEach(img => {
+                        html += `
+                            <div class="pelanggaran-item" onclick="openModal('/pelanggaran/${img.nama_file}')">
+                                <img src="/pelanggaran/${img.nama_file}" alt="Pelanggaran">
+                                <div class="pelanggaran-info">
+                                    <div>
+                                        <span class="jumlah-pelanggar">${img.jumlah_pelanggar} orang tanpa helm</span>
+                                        <span class="status-badge badge-warning">${img.tipe}</span>
+                                    </div>
+                                    <div class="waktu">${img.waktu}</div>
+                                    <div class="waktu">Ukuran: ${img.ukuran}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    listElement.innerHTML = html;
+                } else {
+                    listElement.innerHTML = '<div class="loading">Belum ada pelanggaran</div>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                listElement.innerHTML = '<div class="loading" style="color: #dc3545;">Gagal memuat data</div>';
+            }
+        }
+        
+        // Fungsi untuk manual capture (bisa kapan saja)
+        async function manualCapture() {
+            try {
+                const response = await fetch('/api/ambil_sekarang');
+                const data = await response.json();
+                
+                if (data.sukses) {
+                    alert(`✅ Gambar berhasil disimpan!\nJumlah pelanggar: ${data.jumlah_pelanggar} orang`);
+                    refreshPelanggaran(); // Refresh daftar gambar
+                } else {
+                    alert('❌ Gagal menyimpan gambar: ' + (data.error || 'Error tidak diketahui'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Gagal menyimpan gambar');
+            }
+        }
+        
+        // Fungsi untuk reset counter
+        async function resetCounter() {
+            if (confirm('Reset total pelanggaran?')) {
+                try {
+                    const response = await fetch('/api/reset_counter');
+                    const data = await response.json();
+                    
+                    if (data.sukses) {
+                        document.getElementById('totalPelanggaran').textContent = '0';
+                        alert('✅ Counter berhasil direset');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('❌ Gagal mereset counter');
+                }
+            }
+        }
+        
+        // Fungsi untuk modal gambar
+        function openModal(imageSrc) {
+            document.getElementById('imageModal').style.display = 'block';
+            document.getElementById('modalImage').src = imageSrc;
+        }
+        
+        function closeModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+        
+        // Event listeners untuk modal
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('imageModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        };
+        
+        // Monitor koneksi video
+        const videoFeed = document.getElementById('videoFeed');
+        videoFeed.onerror = function() {
+            document.getElementById('systemStatus').innerHTML = '● Terputus';
+            document.getElementById('systemStatus').style.color = '#dc3545';
+            document.getElementById('detectionStatus').textContent = 'Tidak Aktif';
+        };
+        
+        videoFeed.onload = function() {
+            document.getElementById('systemStatus').innerHTML = '● Terhubung';
+            document.getElementById('systemStatus').style.color = '#51cf66';
+            document.getElementById('detectionStatus').textContent = 'Aktif';
+        };
+        
+        // Auto refresh dengan interval yang lebih cepat (500ms)
+        setInterval(updateStats, 500);  // Update setiap 0.5 detik
+        setInterval(refreshPelanggaran, 3000);  // Refresh pelanggaran setiap 3 detik
+        
+        // Initial load
+        updateStats();
+        refreshPelanggaran();
+        
+        // Tambahkan animasi smooth untuk angka yang berubah
+        function animateNumber(element, newValue) {
+            const oldValue = parseInt(element.textContent);
+            if (oldValue !== newValue) {
+                element.style.transform = 'scale(1.2)';
+                setTimeout(() => {
+                    element.style.transform = 'scale(1)';
+                }, 200);
+            }
+        }
+    </script>
+</body>
+</html>
